@@ -1,28 +1,22 @@
----
-title: "FLEXIs"
-output:
-  html_document: default
-  pdf_document: default
-date: "2024-10-08"
----
+RNAs in Extracellular Vesicles
+================
+Wilfried Guiblet
+2024-11-21
 
-```{r setup, include=FALSE}
-knitr::opts_chunk$set(echo = TRUE)
-setwd("/Users/guibletwm/Lab_Work/CCRRBL-15")
-library(ggplot2)
-library(dplyr)
-library(ggpubr)
-
-```
+Load Libraries
 
 # I. FLEXIs
+
 ## I.1 Global GCcontent and Minimum Free Energy
 
-```{bash Compute Global FLEXIs, eval=FALSE}
+``` bash
 
+# Create negative control - random introns shorter than 200 bp
 awk '{if ($3-$2 <=200) print $0}' references/mm10.GENCODE_VM23.UCSC.introns.bed > references/mm10.GENCODE_VM23.UCSC.introns200bp.bed
 shuf -n 1000 references/mm10.GENCODE_VM23.UCSC.introns200bp.bed > inputs/mm10.GENCODE_VM23.UCSC.introns200bp.subset.bed
 
+
+# Get sequence of introns
 python scripts/FormatFLEXIs.py inputs/FLEXI_up_EVs.tsv inputs/FLEXI_up_EVs.bed
 python scripts/FormatFLEXIs.py inputs/FLEXI_up_cells.tsv inputs/FLEXI_up_cells.bed
 
@@ -31,17 +25,19 @@ bedtools getfasta -s -fi references/mm10.fa -bed inputs/FLEXI_up_cells.bed > inp
 bedtools getfasta -s -fi references/mm10.fa -bed inputs/mm10.GENCODE_VM23.UCSC.introns200bp.subset.bed > inputs/introns200bp.fa
 
 
+# Scrambled fasta sequence. This step could be removed: it is now done automatically for ZScore computations
 python scripts/Fasta_Scrambler.py inputs/FLEXI_up_EVs.fa inputs/FLEXI_up_EVs.scrambled.fa
 python scripts/Fasta_Scrambler.py inputs/FLEXI_up_cells.fa inputs/FLEXI_up_cells.scrambled.fa
 python scripts/Fasta_Scrambler.py inputs/introns200bp.fa inputs/introns200bp.scrambled.fa
 
+
+# Run Global GCcontent and MFE
 python scripts/RNAfoldMeasures.py --FastaFile inputs/FLEXI_up_EVs.fa --FastaFileScrambled inputs/FLEXI_up_EVs.scrambled.fa --OutFile results/FLEXI_up_EVs.folding.csv
 python scripts/RNAfoldMeasures.py --FastaFile inputs/FLEXI_up_cells.fa --FastaFileScrambled inputs/FLEXI_up_cells.scrambled.fa --OutFile results/FLEXI_up_cells.folding.csv
 python scripts/RNAfoldMeasures.py --FastaFile inputs/introns200bp.fa --FastaFileScrambled inputs/introns200bp.scrambled.fa --OutFile results/introns200bp.folding.csv
-
 ```
 
-```{r Plot Global FLEXIs}
+``` r
 FLEXI_up_EVs <- read.csv('FLEXI_up_EVs.folding.csv', row.names=1)
 FLEXI_up_cells <- read.csv('FLEXI_up_cells.folding.csv', row.names=1)
 introns200b <- read.csv('introns200bp.folding.csv', row.names=1)
@@ -53,8 +49,17 @@ ggplot() +
   labs(title='GC content', x='') +
   theme_bw() +
   scale_x_discrete(limits = c('EV', 'Cells', 'Introns200bp'))
+```
 
+    ## Warning: Removed 9 rows containing non-finite outside the scale range
+    ## (`stat_boxplot()`).
 
+    ## Warning: Removed 620 rows containing non-finite outside the scale range
+    ## (`stat_boxplot()`).
+
+![](FLEXIs_files/figure-gfm/Plot%20Global%20FLEXIs-1.png)<!-- -->
+
+``` r
 custom_labels <- c('EV', 'EV_scrbld', 'Cells', 'Cells_scrbld')
 ggplot() +
   geom_boxplot(data = FLEXI_up_EVs, aes(x=1, y=MFE_flat)) +
@@ -66,8 +71,22 @@ ggplot() +
   labs(title='MFE', x='') +
   theme_bw() +
   scale_x_discrete(limits = custom_labels)
-  
+```
 
+    ## Warning: Removed 9 rows containing non-finite outside the scale range
+    ## (`stat_boxplot()`).
+
+    ## Warning: Removed 9 rows containing non-finite outside the scale range
+    ## (`stat_boxplot()`).
+
+    ## Warning: Removed 620 rows containing non-finite outside the scale range
+    ## (`stat_boxplot()`).
+    ## Removed 620 rows containing non-finite outside the scale range
+    ## (`stat_boxplot()`).
+
+![](FLEXIs_files/figure-gfm/Plot%20Global%20FLEXIs-2.png)<!-- -->
+
+``` r
 custom_labels <- c('EV', 'introns200bp')
 ggplot() +
   geom_boxplot(data = FLEXI_up_EVs, aes(x=1, y=Zscore)) +
@@ -78,14 +97,25 @@ ggplot() +
   labs(title='Zscore', x='') +
   theme_bw() +
   scale_x_discrete(limits = custom_labels)
-
 ```
 
-```{r}
+    ## Warning: Removed 6 rows containing non-finite outside the scale range
+    ## (`stat_boxplot()`).
 
+![](FLEXIs_files/figure-gfm/Plot%20Global%20FLEXIs-3.png)<!-- -->
+
+``` r
 library(rstatix)
+```
 
+    ## 
+    ## Attaching package: 'rstatix'
 
+    ## The following object is masked from 'package:stats':
+    ## 
+    ##     filter
+
+``` r
 FLEXI_up_EVs <- read.csv('FLEXI_up_EVs.folding.csv', row.names=1)
 FLEXI_up_cells <- read.csv('FLEXI_up_cells.folding.csv', row.names=1)
 introns200b <- read.csv('introns200bp.folding.csv', row.names=1)
@@ -117,34 +147,173 @@ ggboxplot(concatenated_df, x = "sample", y = "GCcontent", add = "point") +
   ) +
   theme(axis.text.x = element_text(angle = 45, vjust = 1, hjust=1)) +
   theme_bw()
+```
 
+    ## Warning: Removed 629 rows containing non-finite outside the scale range
+    ## (`stat_boxplot()`).
+
+    ## Warning: Removed 629 rows containing missing values or values outside the scale range
+    ## (`geom_point()`).
+
+![](FLEXIs_files/figure-gfm/unnamed-chunk-1-1.png)<!-- -->
+
+``` r
 #ggsave(paste0(name,"_ciri_boxplot.pdf"))
-
-
 ```
 
-```{r}
+``` r
 t.test(FLEXI_up_EVs$GCcontent, FLEXI_up_cells$GCcontent)
+```
+
+    ## 
+    ##  Welch Two Sample t-test
+    ## 
+    ## data:  FLEXI_up_EVs$GCcontent and FLEXI_up_cells$GCcontent
+    ## t = 8.0393, df = 15.853, p-value = 5.546e-07
+    ## alternative hypothesis: true difference in means is not equal to 0
+    ## 95 percent confidence interval:
+    ##  0.1733126 0.2975757
+    ## sample estimates:
+    ## mean of x mean of y 
+    ## 0.6275184 0.3920742
+
+``` r
 t.test(FLEXI_up_EVs$GCcontent, introns200b$GCcontent)
+```
+
+    ## 
+    ##  Welch Two Sample t-test
+    ## 
+    ## data:  FLEXI_up_EVs$GCcontent and introns200b$GCcontent
+    ## t = 13.425, df = 454.43, p-value < 2.2e-16
+    ## alternative hypothesis: true difference in means is not equal to 0
+    ## 95 percent confidence interval:
+    ##  0.08202115 0.11015313
+    ## sample estimates:
+    ## mean of x mean of y 
+    ## 0.6275184 0.5314312
+
+``` r
 t.test(FLEXI_up_cells$GCcontent, introns200b$GCcontent)
+```
 
+    ## 
+    ##  Welch Two Sample t-test
+    ## 
+    ## data:  FLEXI_up_cells$GCcontent and introns200b$GCcontent
+    ## t = -4.7463, df = 16.016, p-value = 0.0002185
+    ## alternative hypothesis: true difference in means is not equal to 0
+    ## 95 percent confidence interval:
+    ##  -0.20159512 -0.07711887
+    ## sample estimates:
+    ## mean of x mean of y 
+    ## 0.3920742 0.5314312
+
+``` r
 t.test(FLEXI_up_EVs$MFE_flat, FLEXI_up_cells$MFE_flat)
+```
+
+    ## 
+    ##  Welch Two Sample t-test
+    ## 
+    ## data:  FLEXI_up_EVs$MFE_flat and FLEXI_up_cells$MFE_flat
+    ## t = -4.5546, df = 16.38, p-value = 0.000307
+    ## alternative hypothesis: true difference in means is not equal to 0
+    ## 95 percent confidence interval:
+    ##  -21.901060  -8.006835
+    ## sample estimates:
+    ## mean of x mean of y 
+    ## -35.52895 -20.57500
+
+``` r
 t.test(FLEXI_up_EVs$MFE_scrambled_flat, FLEXI_up_cells$MFE_scrambled_flat)
+```
+
+    ## 
+    ##  Welch Two Sample t-test
+    ## 
+    ## data:  FLEXI_up_EVs$MFE_scrambled_flat and FLEXI_up_cells$MFE_scrambled_flat
+    ## t = -3.1673, df = 16.359, p-value = 0.005845
+    ## alternative hypothesis: true difference in means is not equal to 0
+    ## 95 percent confidence interval:
+    ##  -17.639800  -3.509541
+    ## sample estimates:
+    ## mean of x mean of y 
+    ## -31.09342 -20.51875
+
+``` r
 t.test(FLEXI_up_EVs$MFE_flat, FLEXI_up_EVs$MFE_scrambled_flat)
+```
+
+    ## 
+    ##  Welch Two Sample t-test
+    ## 
+    ## data:  FLEXI_up_EVs$MFE_flat and FLEXI_up_EVs$MFE_scrambled_flat
+    ## t = -4.5765, df = 301.97, p-value = 6.914e-06
+    ## alternative hypothesis: true difference in means is not equal to 0
+    ## 95 percent confidence interval:
+    ##  -6.342742 -2.528311
+    ## sample estimates:
+    ## mean of x mean of y 
+    ## -35.52895 -31.09342
+
+``` r
 t.test(FLEXI_up_cells$MFE_flat, FLEXI_up_cells$MFE_scrambled_flat)
+```
+
+    ## 
+    ##  Welch Two Sample t-test
+    ## 
+    ## data:  FLEXI_up_cells$MFE_flat and FLEXI_up_cells$MFE_scrambled_flat
+    ## t = -0.012278, df = 29.991, p-value = 0.9903
+    ## alternative hypothesis: true difference in means is not equal to 0
+    ## 95 percent confidence interval:
+    ##  -9.412441  9.299942
+    ## sample estimates:
+    ## mean of x mean of y 
+    ## -20.57500 -20.51875
+
+``` r
 t.test(introns200b$MFE_flat, introns200b$MFE_scrambled_flat)
-
 ```
 
-```{r}
+    ## 
+    ##  Welch Two Sample t-test
+    ## 
+    ## data:  introns200b$MFE_flat and introns200b$MFE_scrambled_flat
+    ## t = -1.568, df = 720.16, p-value = 0.1173
+    ## alternative hypothesis: true difference in means is not equal to 0
+    ## 95 percent confidence interval:
+    ##  -4.4226711  0.4951021
+    ## sample estimates:
+    ## mean of x mean of y 
+    ## -34.49470 -32.53091
+
+``` r
 cor(FLEXI_up_EVs$GCcontent, FLEXI_up_EVs$MFE_flat)
-cor(FLEXI_up_EVs$GCcontent, FLEXI_up_EVs$MFE_scrambled_flat)
-cor(FLEXI_up_cells$GCcontent, FLEXI_up_cells$MFE_flat)
-cor(FLEXI_up_cells$GCcontent, FLEXI_up_cells$MFE_scrambled_flat)
-
 ```
 
-```{r}
+    ## [1] NA
+
+``` r
+cor(FLEXI_up_EVs$GCcontent, FLEXI_up_EVs$MFE_scrambled_flat)
+```
+
+    ## [1] NA
+
+``` r
+cor(FLEXI_up_cells$GCcontent, FLEXI_up_cells$MFE_flat)
+```
+
+    ## [1] -0.7447485
+
+``` r
+cor(FLEXI_up_cells$GCcontent, FLEXI_up_cells$MFE_scrambled_flat)
+```
+
+    ## [1] -0.7554529
+
+``` r
 WC1 <- read.csv('dedNA_WC1.5UTR.MFE.sliding.csv')
 WC2 <- read.csv('dedNA_WC2.5UTR.MFE.sliding.csv')
 WC3 <- read.csv('dedNA_WC3.5UTR.MFE.sliding.csv')
@@ -176,7 +345,32 @@ ggplot() +
   geom_hline(aes(yintercept=-1.96), col='black', linetype = 'dashed',)+
   theme_bw() +
   scale_color_manual(values=group.colors, name='') 
+```
 
+    ## Warning: Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+
+![](FLEXIs_files/figure-gfm/unnamed-chunk-4-1.png)<!-- -->
+
+``` r
 ggplot() +
   geom_line(data = WC1, aes(x = X, y=Total_MFE, color = 'WC')) +
   geom_line(data = WC2, aes(x = X, y=Total_MFE, color = 'WC')) +
@@ -192,7 +386,32 @@ ggplot() +
   #ylim(0.4, 0.7) +
   theme_bw() +
   scale_color_manual(values=group.colors, name='') 
+```
 
+    ## Warning: Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+
+![](FLEXIs_files/figure-gfm/unnamed-chunk-4-2.png)<!-- -->
+
+``` r
 ggplot() +
   geom_line(data = WC1, aes(x = X, y=Total_GCcontent, color = 'WC')) +
   geom_line(data = WC2, aes(x = X, y=Total_GCcontent, color = 'WC')) +
@@ -212,7 +431,35 @@ ggplot() +
   scale_color_manual(values=group.colors, name='') 
 ```
 
-```{r}
+    ## Warning: Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+
+    ## Warning: Removed 1 row containing missing values or values outside the scale range
+    ## (`geom_hline()`).
+    ## Removed 1 row containing missing values or values outside the scale range
+    ## (`geom_hline()`).
+
+![](FLEXIs_files/figure-gfm/unnamed-chunk-4-3.png)<!-- -->
+
+``` r
 WC1 <- read.csv('dedNA_WC1.5UTR.shuff.MFE.sliding.csv')
 WC2 <- read.csv('dedNA_WC2.5UTR.shuff.MFE.sliding.csv')
 WC3 <- read.csv('dedNA_WC3.5UTR.shuff.MFE.sliding.csv')
@@ -244,7 +491,32 @@ ggplot() +
   geom_hline(aes(yintercept=-1.96), col='black', linetype = 'dashed',)+
   theme_bw() +
   scale_color_manual(values=group.colors, name='') 
+```
 
+    ## Warning: Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+
+![](FLEXIs_files/figure-gfm/unnamed-chunk-5-1.png)<!-- -->
+
+``` r
 ggplot() +
   geom_line(data = WC1, aes(x = X, y=Total_GCcontent, color = 'WC random')) +
   geom_line(data = WC2, aes(x = X, y=Total_GCcontent, color = 'WC random')) +
@@ -264,7 +536,35 @@ ggplot() +
   scale_color_manual(values=group.colors, name='') 
 ```
 
-```{r}
+    ## Warning: Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+
+    ## Warning: Removed 1 row containing missing values or values outside the scale range
+    ## (`geom_hline()`).
+    ## Removed 1 row containing missing values or values outside the scale range
+    ## (`geom_hline()`).
+
+![](FLEXIs_files/figure-gfm/unnamed-chunk-5-2.png)<!-- -->
+
+``` r
 WC1 <- read.csv('dedNA_WC1.5UTR.lengths', sep = '\t', header = FALSE)
 WC2 <- read.csv('dedNA_WC2.5UTR.lengths', sep = '\t', header = FALSE)
 WC3 <- read.csv('dedNA_WC3.5UTR.lengths', sep = '\t', header = FALSE)
@@ -296,16 +596,51 @@ ggplot() +
        x = 'Length (bp)',
        title = "Peaks in 5'UTRs") +
   scale_color_manual(values=group.colors, name='') 
-
-
-
 ```
 
-```{bash, eval=FALSE}
+    ## Warning: Using `size` aesthetic for lines was deprecated in ggplot2 3.4.0.
+    ## ℹ Please use `linewidth` instead.
+    ## This warning is displayed once every 8 hours.
+    ## Call `lifecycle::last_lifecycle_warnings()` to see where this warning was
+    ## generated.
+
+    ## Warning: Removed 31 rows containing non-finite outside the scale range
+    ## (`stat_density()`).
+
+    ## Warning: Removed 9 rows containing non-finite outside the scale range
+    ## (`stat_density()`).
+
+    ## Warning: Removed 5 rows containing non-finite outside the scale range
+    ## (`stat_density()`).
+
+    ## Warning: Removed 20 rows containing non-finite outside the scale range
+    ## (`stat_density()`).
+
+    ## Warning: Removed 32 rows containing non-finite outside the scale range
+    ## (`stat_density()`).
+
+    ## Warning: Removed 9 rows containing non-finite outside the scale range
+    ## (`stat_density()`).
+
+    ## Warning: Removed 10 rows containing non-finite outside the scale range
+    ## (`stat_density()`).
+
+    ## Warning: Removed 8 rows containing non-finite outside the scale range
+    ## (`stat_density()`).
+
+    ## Warning: Removed 11 rows containing non-finite outside the scale range
+    ## (`stat_density()`).
+
+    ## Warning: Removed 7 rows containing non-finite outside the scale range
+    ## (`stat_density()`).
+
+![](FLEXIs_files/figure-gfm/unnamed-chunk-6-1.png)<!-- -->
+
+``` bash
 bash scripts/FLEXIs.sh
 ```
 
-```{r}
+``` r
 DiffExp <- read.table('consensus_peaks.5UTR.DiffExp.tsv')
 
 # Calculate -log10(p-value)
@@ -331,10 +666,14 @@ ggplot(DiffExp, aes(x = log2FoldChange, y = logP)) +
     geom_vline(xintercept = c(-logFC_cutoff, logFC_cutoff), linetype = "dashed") +  # Threshold lines for logFC
     geom_hline(yintercept = -log10(pval_cutoff), linetype = "dashed") +             # Threshold line for p-value
     theme_minimal()
-
 ```
 
-```{r}
+    ## Warning: Removed 2 rows containing missing values or values outside the scale range
+    ## (`geom_point()`).
+
+![](FLEXIs_files/figure-gfm/unnamed-chunk-8-1.png)<!-- -->
+
+``` r
 upregulated <- read.csv('merged_peaks.5UTR.DiffExp.upregulated.200bp.MFE.sliding.csv')
 downregulated <- read.csv('merged_peaks.5UTR.DiffExp.downregulated.200bp.MFE.sliding.csv')
 
@@ -350,7 +689,16 @@ ggplot() +
   geom_hline(aes(yintercept=-1.96), col='black', linetype = 'dashed',)+
   theme_bw() +
   scale_color_manual(values=group.colors, name='') 
+```
 
+    ## Warning: Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+
+![](FLEXIs_files/figure-gfm/unnamed-chunk-9-1.png)<!-- -->
+
+``` r
 ggplot() +
   geom_line(data = upregulated, aes(x = X, y=Total_GCcontent, color = 'Upregulated')) +
   geom_line(data = downregulated, aes(x = X, y=Total_GCcontent, color = 'Downregulated')) +
@@ -362,7 +710,19 @@ ggplot() +
   scale_color_manual(values=group.colors, name='') 
 ```
 
-```{r}
+    ## Warning: Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+    ## Removed 11 rows containing missing values or values outside the scale range
+    ## (`geom_line()`).
+
+    ## Warning: Removed 1 row containing missing values or values outside the scale range
+    ## (`geom_hline()`).
+    ## Removed 1 row containing missing values or values outside the scale range
+    ## (`geom_hline()`).
+
+![](FLEXIs_files/figure-gfm/unnamed-chunk-9-2.png)<!-- -->
+
+``` r
 upregulated <- read.csv('merged_peaks.5UTR.DiffExp.upregulated.bed', sep = '\t', header = FALSE)
 downregulated <- read.csv('merged_peaks.5UTR.DiffExp.downregulated.bed', sep = '\t', header = FALSE)
 
@@ -380,12 +740,17 @@ ggplot() +
        x = 'Length (bp)',
        title = "Peaks in 5'UTRs") +
   scale_color_manual(values=group.colors, name='') 
-
-
-
 ```
 
-```{r}
+    ## Warning: Removed 17 rows containing non-finite outside the scale range
+    ## (`stat_density()`).
+
+    ## Warning: Removed 2 rows containing non-finite outside the scale range
+    ## (`stat_density()`).
+
+![](FLEXIs_files/figure-gfm/unnamed-chunk-10-1.png)<!-- -->
+
+``` r
 Upregulated <- read.csv('merged_peaks.5UTR.DiffExp.upregulated.folding.csv', row.names=1)
 Downregulated <- read.csv('merged_peaks.5UTR.DiffExp.downregulated.folding.csv', row.names=1)
 Random <- read.csv('merged_peaks.5UTR.DiffExp.shuff.folding.csv', row.names=1)
@@ -400,7 +765,14 @@ ggplot() +
   labs(title='GC content', x='') +
   theme_bw() +
   scale_x_discrete(limits = custom_labels)
+```
 
+    ## Warning: Removed 26 rows containing non-finite outside the scale range
+    ## (`stat_boxplot()`).
+
+![](FLEXIs_files/figure-gfm/unnamed-chunk-11-1.png)<!-- -->
+
+``` r
 ggplot() +
   geom_boxplot(data = Upregulated, aes(x='Upregulated', y=MFE_flat)) +
   geom_boxplot(data = Downregulated, aes(x='Downregulated', y=MFE_flat)) +
@@ -409,8 +781,20 @@ ggplot() +
   theme_bw() +
   scale_x_discrete(limits = custom_labels) +
   ylim(-100, 0) 
+```
 
+    ## Warning: Removed 64 rows containing non-finite outside the scale range
+    ## (`stat_boxplot()`).
 
+    ## Warning: Removed 14 rows containing non-finite outside the scale range
+    ## (`stat_boxplot()`).
+
+    ## Warning: Removed 95 rows containing non-finite outside the scale range
+    ## (`stat_boxplot()`).
+
+![](FLEXIs_files/figure-gfm/unnamed-chunk-11-2.png)<!-- -->
+
+``` r
 ggplot() +
   geom_boxplot(data = Upregulated, aes(x=1, y=Zscore)) +
   geom_boxplot(data = Downregulated, aes(x=2, y=Zscore)) +
@@ -420,5 +804,6 @@ ggplot() +
   labs(title='Zscore', x='') +
   theme_bw() +
   scale_x_discrete(limits = custom_labels)
-
 ```
+
+![](FLEXIs_files/figure-gfm/unnamed-chunk-11-3.png)<!-- -->
