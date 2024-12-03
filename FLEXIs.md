@@ -1,7 +1,7 @@
 RNAs in Extracellular Vesicles
 ================
 Wilfried Guiblet
-2024-11-21
+2024-12-03
 
 # I. FLEXIs
 
@@ -152,12 +152,12 @@ head(WC1)
 ```
 
     ##   X Total_GCcontent Total_MFE Total_Zscore
-    ## 1 0              NA        NA  -0.10767106
-    ## 2 1              NA        NA  -0.10989539
-    ## 3 2              NA        NA  -0.09714734
-    ## 4 3              NA        NA  -0.04458077
-    ## 5 4              NA        NA  -0.06600549
-    ## 6 5              NA        NA  -0.10831302
+    ## 1 0              NA        NA   -0.4764375
+    ## 2 1              NA        NA   -0.3002241
+    ## 3 2              NA        NA   -0.3538960
+    ## 4 3              NA        NA   -0.1641793
+    ## 5 4              NA        NA   -0.2472670
+    ## 6 5              NA        NA   -0.1865445
 
 ``` r
 ggplot() +
@@ -266,7 +266,7 @@ ggplot() +
 ## III.1 Differential Expression Analysis
 
 ``` r
-DiffExp <- read.table('output_files/consensus_peaks.5UTR.DiffExp.tsv')
+DiffExp <- read.table('output_files/merged_peaks.5UTR.DiffExp.tsv')
 
 # Calculate -log10(p-value)
 DiffExp$logP <- -log10(DiffExp$padj)
@@ -307,12 +307,12 @@ head(upregulated)
 ```
 
     ##   X Total_GCcontent Total_MFE Total_Zscore
-    ## 1 0              NA        NA  -0.09991238
-    ## 2 1              NA        NA  -0.13408749
-    ## 3 2              NA        NA  -0.14328715
-    ## 4 3              NA        NA  -0.16819335
-    ## 5 4              NA        NA  -0.13533878
-    ## 6 5              NA        NA  -0.08232233
+    ## 1 0              NA        NA   -0.1965375
+    ## 2 1              NA        NA   -0.2041747
+    ## 3 2              NA        NA   -0.2320626
+    ## 4 3              NA        NA   -0.1731984
+    ## 5 4              NA        NA   -0.2068928
+    ## 6 5              NA        NA   -0.1774156
 
 ``` r
 ggplot() +
@@ -376,20 +376,20 @@ custom_labels <- c('Upregulated', 'Downregulated', 'Random')
 head(Upregulated)
 ```
 
-    ##                         GCcontent MFE_flat MFE_oriented MFE_scrambled_flat
-    ## chr11:70645417-70645551 0.6044776    -41.8        -41.8              -43.9
-    ## chr15:76242928-76243088 0.5375000    -50.6        -50.6              -49.6
-    ## chr3:96238459-96239046  0.6763203   -286.4       -286.4             -278.0
-    ## chr19:6955075-6955228   0.6339869    -50.5        -50.5              -52.6
-    ## chr19:5380317-5380460   0.5804196    -42.1        -42.1              -32.6
-    ## chr19:5111514-5111641   0.5905512    -43.5        -43.5              -40.6
-    ##                         MFE_scrambled_oriented       Zscore
-    ## chr11:70645417-70645551                  -43.9  0.005770815
-    ## chr15:76242928-76243088                  -49.6 -1.156446613
-    ## chr3:96238459-96239046                  -278.0 -0.421232761
-    ## chr19:6955075-6955228                    -52.6  0.722309844
-    ## chr19:5380317-5380460                    -32.6 -2.217264859
-    ## chr19:5111514-5111641                    -40.6 -1.796617177
+    ##                          GCcontent MFE_flat MFE_oriented MFE_scrambled_flat
+    ## chr9:21120392-21120525   0.6240602    -47.4        -47.4              -41.6
+    ## chr5:137518558-137518752 0.5876289    -64.0        -64.0              -59.0
+    ## chr3:96238850-96239004   0.7077922    -64.0        -64.0              -66.0
+    ## chr3:96246812-96246977   0.6909091    -63.3        -63.3              -62.1
+    ## chr8:36159701-36159866   0.4000000    -32.3        -32.3              -22.4
+    ## chr9:57141893-57142022   0.6046512    -51.7        -51.7              -47.4
+    ##                          MFE_scrambled_oriented     Zscore
+    ## chr9:21120392-21120525                    -41.6 -0.8147862
+    ## chr5:137518558-137518752                  -59.0  0.4922730
+    ## chr3:96238850-96239004                    -66.0  1.6973309
+    ## chr3:96246812-96246977                    -62.1  0.5632967
+    ## chr8:36159701-36159866                    -22.4 -1.0060524
+    ## chr9:57141893-57142022                    -47.4 -1.5221876
 
 ``` r
 ggplot() +
