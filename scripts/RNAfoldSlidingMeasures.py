@@ -14,36 +14,37 @@ import RNA
 from Bio import SeqIO
 import random
 
-def MFE_flat(seq):
-        # compute minimum free energy (MFE) and corresponding structure
-        (ss, mfe) = RNA.fold(seq)
-        return(mfe)
-
-
-def MFE_oriented(seq):
+def MFE(seq, g4):
         # create new fold_compound object
-        fc = RNA.fold_compound(seq)
+        model_details = RNA.md()
+        model_details.gquad = g4
+        fc = RNA.fold_compound(seq, model_details)
         # compute minimum free energy (mfe) and corresponding structure
         (ss, mfe) = fc.mfe()
+        #return([ss,mfe])
         return(mfe)
+
 
 
 def ComputeGCcontent(fastafile, windowsize, rollavg):
         GCcontent_dict = {}
+        Gcontent_dict = {}
 
         for fasta in SeqIO.parse(open(fastafile),'fasta'):
                 sequence = str(fasta.seq)
                 sequence = sequence.strip()
 
                 if fasta.id not in GCcontent_dict:
+                        Gcontent_dict[fasta.id] = []
                         GCcontent_dict[fasta.id] = []
                         window_start = 0
                         window_end = windowsize 
                         Position_list = []
 
                         while window_end < len(sequence):
-                                GCcontent_window = sequence[window_start:window_end].upper().count('G') / float(windowsize)
-                                GCcontent_window += sequence[window_start:window_end].upper().count('C') / float(windowsize)
+                                Gcontent_window = sequence[window_start:window_end].upper().count('G') / float(windowsize)
+                                GCcontent_window = Gcontent_window + sequence[window_start:window_end].upper().count('C') / float(windowsize)
+                                Gcontent_dict[fasta.id].append(Gcontent_window)
                                 GCcontent_dict[fasta.id].append(GCcontent_window)
                                 window_center = float(window_start) +  int(float(windowsize)/ 2) + 1
                                 Position_list.append(window_center)
@@ -53,17 +54,19 @@ def ComputeGCcontent(fastafile, windowsize, rollavg):
                 else:
                         print('Duplicate FASTA ID')
 
+        Gcontent = pd.DataFrame.from_dict(Gcontent_dict)
         GCcontent = pd.DataFrame.from_dict(GCcontent_dict)
-        #print(GCcontent)
+        Gcontent.index = Position_list
         GCcontent.index = Position_list
+        Gcontent['Total_Gcontent'] = Gcontent.mean(axis=1)
         GCcontent['Total_GCcontent'] = GCcontent.mean(axis=1)
+
         #for col in GCcontent.columns:
         #        GCcontent[col] = GCcontent[col].rolling(rollavg, center = True).mean()
-        return GCcontent
+        return [Gcontent,GCcontent]
 
 
-
-def ComputeMFE(fastafile, windowsize, rollavg):
+def ComputeMFE(fastafile, windowsize, rollavg, g4, colnames):
         MFE_dict = {}
 
         for fasta in SeqIO.parse(open(fastafile),'fasta'):
@@ -78,21 +81,21 @@ def ComputeMFE(fastafile, windowsize, rollavg):
 
                         while end < len(sequence):
                                 sub_window = sequence[start:end]
-                                MFE_dict[fasta.id].append(MFE_flat(sub_window))
+                                MFE_dict[fasta.id].append(MFE(sub_window, g4))
                                 window_center = float(start) +  int(float(windowsize) / 2) + 1
                                 Position_list.append(window_center)
                                 start += 1
                                 end += 1
 
-        MFE = pd.DataFrame.from_dict(MFE_dict)
-        MFE.index = Position_list
-        MFE['Total_MFE'] = MFE.mean(axis=1)
+        MFE_result = pd.DataFrame.from_dict(MFE_dict)
+        MFE_result.index = Position_list
+        MFE_result[colnames] = MFE_result.mean(axis=1)
         #for col in MFE.columns:
         #        MFE[col] = MFE[col].rolling(rollavg, center = True).mean()
-        return MFE
+        return MFE_result
 
 
-def compute_z_score(fastafile, windowsize, rollavg, num_randomizations=100):
+def compute_z_score(fastafile, windowsize, rollavg, g4, colnames, num_randomizations=100):
         Zscore_dict = {}
 
         for fasta in SeqIO.parse(open(fastafile),'fasta'):
@@ -108,7 +111,7 @@ def compute_z_score(fastafile, windowsize, rollavg, num_randomizations=100):
                         while end < len(sequence):
                                 sub_window = sequence[start:end]
                                 # Compute the minimum free energy (MFE) of the original sequence
-                                original_mfe = MFE_flat(sub_window)
+                                original_mfe = MFE(sub_window, g4)
                                 #print(sub_window, original_mfe)
                                 # Generate random sequences and compute their MFEs
                                 randomized_mfes = []
@@ -116,7 +119,7 @@ def compute_z_score(fastafile, windowsize, rollavg, num_randomizations=100):
                                 for _ in range(num_randomizations):
                                         # Randomly shuffle the sequence
                                         randomized_seq = ''.join(random.sample(sub_window, len(sub_window)))
-                                        mfe = MFE_flat(randomized_seq)
+                                        mfe = MFE(randomized_seq, g4)
                                         randomized_mfes.append(mfe)
                                 
                                 # Calculate the mean and standard deviation of the randomized MFEs
@@ -133,8 +136,8 @@ def compute_z_score(fastafile, windowsize, rollavg, num_randomizations=100):
                                 end += 1
 
         Zscore = pd.DataFrame.from_dict(Zscore_dict)
-        Zscoreindex = Position_list
-        Zscore['Total_Zscore'] = Zscore.mean(axis=1)
+        Zscore.index = Position_list
+        Zscore[colnames] = Zscore.mean(axis=1)
         #for col in Zscore.columns:
         #        Zscore[col] = Zscore[col].rolling(rollavg, center = True).mean()
         return Zscore
@@ -150,17 +153,25 @@ def main():
         parser.add_argument('--OutFile', type=str, required=True)
 
         args = parser.parse_args()
-        GCcontent = ComputeGCcontent(args.FastaFile, args.WindowSize, args.RollAvg)
+        [Gcontent,GCcontent] = ComputeGCcontent(args.FastaFile, args.WindowSize, args.RollAvg)
         print('GCcontent done')
-        MFE = ComputeMFE(args.FastaFile, args.WindowSize, args.RollAvg)
+        MFE = ComputeMFE(args.FastaFile, args.WindowSize, args.RollAvg, 0, 'Total_MFE')
+        MFE_G4 = ComputeMFE(args.FastaFile, args.WindowSize, args.RollAvg, 1, 'Total_MFE_G4')
         #MFE_Scrambled = ComputeMFE(args.FastaFileScrambled, args.WindowSize, args.RollAvg)
         print('MFE done')
-        Zscore = compute_z_score(args.FastaFile, args.WindowSize, args.RollAvg)
+        ZScore = compute_z_score(args.FastaFile, args.WindowSize, args.RollAvg, 0, 'Total_ZScore')
+        ZScore_G4 = compute_z_score(args.FastaFile, args.WindowSize, args.RollAvg, 1, 'Total_ZScore_G4')
         print('ZScore done')
 
-        result = pd.concat([GCcontent, MFE, Zscore], axis=1, join='outer')
+        #print(GCcontent)
+        #print(MFE)
+        #print(MFE_G4)
+        #print(ZScore)
+        #print(ZScore_G4)
+
+        result = pd.concat([Gcontent, GCcontent, MFE, MFE_G4, ZScore, ZScore_G4], axis=1, join='outer')
         result = result.sort_index()
-        result[['Total_GCcontent','Total_MFE','Total_Zscore']].to_csv(args.OutFile)
+        result[['Total_Gcontent','Total_GCcontent','Total_MFE', 'Total_MFE_G4', 'Total_ZScore', 'Total_ZScore_G4']].to_csv(args.OutFile)
 
 if __name__ == '__main__':
         main()

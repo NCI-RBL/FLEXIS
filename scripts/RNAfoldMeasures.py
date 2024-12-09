@@ -14,36 +14,32 @@ import RNA
 from Bio import SeqIO
 import random
 
-def MFE_flat(seq):
-        # compute minimum free energy (MFE) and corresponding structure
-        (ss, mfe) = RNA.fold(seq)
-        return(mfe)
 
-
-def MFE_oriented(seq):
+def MFE(seq, g4):
         # create new fold_compound object
-        fc = RNA.fold_compound(seq)
+        model_details = RNA.md()
+        model_details.gquad = g4
+        fc = RNA.fold_compound(seq, model_details)
         # compute minimum free energy (mfe) and corresponding structure
         (ss, mfe) = fc.mfe()
-        return(mfe)
+        return([ss,mfe])
+        #return(mfe)
 
-def compute_z_score(fastafile, num_randomizations=100):
+def compute_z_score(fastafile, g4, colnames, num_randomizations=100):
         Zscore_dict = {}
 
         for fasta in SeqIO.parse(open(fastafile),'fasta'):
                 sequence = str(fasta.seq)
-
-
-
+                
                 # Compute the minimum free energy (MFE) of the original sequence
-                original_mfe = MFE_flat(sequence)
+                original_mfe = MFE(sequence, g4)[1]
                 
                 # Generate random sequences and compute their MFEs
                 randomized_mfes = []
                 for _ in range(num_randomizations):
                         # Randomly shuffle the sequence
                         randomized_seq = ''.join(random.sample(sequence, len(sequence)))
-                        mfe = MFE_flat(randomized_seq)
+                        mfe = MFE(randomized_seq, g4)[1]
                         randomized_mfes.append(mfe)
                 
                 # Calculate the mean and standard deviation of the randomized MFEs
@@ -58,43 +54,56 @@ def compute_z_score(fastafile, num_randomizations=100):
 
 
         Zscore = pd.DataFrame.from_dict(Zscore_dict, orient='index')
-        Zscore.columns = ['Zscore']
+        Zscore.columns = [colnames]
         return Zscore
 
 def ComputeGCcontent(fastafile):
         GCcontent_dict = {}
+        Gcontent_dict = {}
 
         for fasta in SeqIO.parse(open(fastafile),'fasta'):
                 sequence = str(fasta.seq)
 
-                GCcontent = sequence.upper().count('G') / float(len(sequence))
-                GCcontent += sequence.upper().count('C') / float(len(sequence))
+                Gcontent = sequence.upper().count('G') / float(len(sequence))
+                GCcontent = Gcontent + sequence.upper().count('C') / float(len(sequence))
 
                 if fasta.id not in GCcontent_dict:
                         GCcontent_dict[fasta.id] = [GCcontent]
+                        Gcontent_dict[fasta.id] = [Gcontent]
                 else:
                     print('Error: duplicate coordinates')
                     break
 
+        Gcontent = pd.DataFrame.from_dict(Gcontent_dict, orient='index')
+        Gcontent.columns = ['Gcontent']
         GCcontent = pd.DataFrame.from_dict(GCcontent_dict, orient='index')
         GCcontent.columns = ['GCcontent']
-        return GCcontent
+        return [Gcontent, GCcontent]
 
 def ComputeMFE(fastafile, colnames):
         MFE_dict = {}
+        g4_out = open(fastafile+'.g4', 'w+')
 
         for fasta in SeqIO.parse(open(fastafile),'fasta'):
                 sequence = str(fasta.seq)
+                
 
                 if fasta.id not in MFE_dict:
-                        MFE_dict[fasta.id] = [MFE_flat(sequence), MFE_oriented(sequence)]
+                        MFE_noG4 = MFE(sequence, 0)
+                        MFE_G4 = MFE(sequence, 1)
+                        MFE_dict[fasta.id] = [MFE_noG4[1], MFE_G4[1]]
+                        
+                        if '+' in MFE_G4[0]:
+                                #print(MFE_G4[0])
+                                g4_out.write(str(fasta.id) + '\t' + str(MFE_G4[0])+'\n')
+
                 else:
                     print('Error: duplicate coordinates')
                     break
 
-        MFE = pd.DataFrame.from_dict(MFE_dict, orient='index')
-        MFE.columns = colnames
-        return MFE
+        MFE_values = pd.DataFrame.from_dict(MFE_dict, orient='index')
+        MFE_values.columns = colnames
+        return MFE_values
 
 def main():
 
@@ -104,13 +113,13 @@ def main():
         parser.add_argument('--OutFile', type=str, required=True)
 
         args = parser.parse_args()
-        GCcontent = ComputeGCcontent(args.FastaFile)
-        MFE = ComputeMFE(args.FastaFile, ['MFE_flat', 'MFE_oriented'])
-        MFE_Scrambled = ComputeMFE(args.FastaFileScrambled, ['MFE_scrambled_flat', 'MFE_scrambled_oriented'])
-        MFE = ComputeMFE(args.FastaFile, ['MFE_flat', 'MFE_oriented'])
-        Zscore = compute_z_score(args.FastaFile)
+        [Gcontent, GCcontent] = ComputeGCcontent(args.FastaFile)
+        MFE = ComputeMFE(args.FastaFile, ['MFE', 'MFE_G4'])
+        #MFE_Scrambled = ComputeMFE(args.FastaFileScrambled, ['MFE_scrambled', 'MFE_G4_scrambled'])
+        Zscore = compute_z_score(args.FastaFile, 0, 'Zscore')
+        Zscore_G4 = compute_z_score(args.FastaFile, 1, 'Zscore_G4')
 
-        result = pd.concat([GCcontent, MFE, MFE_Scrambled, Zscore], axis=1, join='outer')
+        result = pd.concat([Gcontent, GCcontent, MFE, Zscore, Zscore_G4], axis=1, join='outer')
         result.to_csv(args.OutFile)
 
 if __name__ == '__main__':
