@@ -41,8 +41,11 @@ process PeakCalling {
 
         #bamCoverage --filterRNAstrand forward --bam !{params.rawfiles}/!{samplefile}.merged.bam -o !{params.rawfiles}/!{samplefile}_forward.bw --extendReads -bs 1 --normalizeUsing RPKM
         #bamCoverage --filterRNAstrand reverse --bam !{params.rawfiles}/!{samplefile}.merged.bam -o !{params.rawfiles}/!{samplefile}_reverse.bw --extendReads -bs 1 --normalizeUsing RPKM
-        lanceotron callPeaks --threshold 500 --window 50 --format Bed --skipheader !{params.rawfiles}/!{samplefile}_forward.bw -f !{params.resultdir}/
-        lanceotron callPeaks --threshold 500 --window 50 --format Bed --skipheader !{params.rawfiles}/!{samplefile}_reverse.bw -f !{params.resultdir}/
+        #lanceotron callPeaks --threshold 500 --window 50 --format Bed --skipheader !{params.rawfiles}/!{samplefile}_forward.bw -f !{params.resultdir}/
+        #lanceotron callPeaks --threshold 500 --window 50 --format Bed --skipheader !{params.rawfiles}/!{samplefile}_reverse.bw -f !{params.resultdir}/
+
+        lanceotron callPeaks --threshold 100 --window 50 --format Bed --skipheader !{params.rawfiles}/!{samplefile}_forward.bw -f !{params.resultdir}/
+        lanceotron callPeaks --threshold 100 --window 50 --format Bed --skipheader !{params.rawfiles}/!{samplefile}_reverse.bw -f !{params.resultdir}/
 
         """
 
@@ -215,7 +218,7 @@ process MFE_Sliding_2 {
 
 
 workflow {
-    //PeakCalling(samplefiles_ch)  | Intersect | MFE_Sliding | Bam2bed
+    //PeakCalling(samplefiles_ch)  | Intersect | MFE_Sliding //| Bam2bed
     //Intersect(samplefiles_ch) | MFE_Sliding
     //MFE_Sliding(samplefiles_ch)
     //Bam2bed(samplefiles_ch)
