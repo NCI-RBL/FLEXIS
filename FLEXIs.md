@@ -664,6 +664,21 @@ Mir_WholeCells <- read.csv('output_files/Mir.WholeCells.folding.csv', row.names=
 head(Mir_EVs)
 ```
 
+    ##                               Gcontent GCcontent   MFE MFE_G4    Zscore
+    ## chr1:184822406-184822488(-)  0.2926829 0.5365854 -30.3 -30.30 -2.344104
+    ## chr10:80828796-80828870(+)   0.3108108 0.5945946 -26.8 -27.38 -1.348830
+    ## chr5:137529479-137529594(-)  0.2782609 0.5565217 -37.0 -37.00 -1.283028
+    ## chr11:102999847-102999921(-) 0.3108108 0.5675676 -29.4 -29.40 -2.972589
+    ## chr15:89185464-89185537(-)   0.3013699 0.6301370 -28.3 -28.30 -2.048988
+    ## chr15:103350454-103350525(-) 0.2957746 0.5492958 -27.1 -27.10 -2.111003
+    ##                              Zscore_G4
+    ## chr1:184822406-184822488(-)  -2.507128
+    ## chr10:80828796-80828870(+)   -1.299429
+    ## chr5:137529479-137529594(-)  -1.356480
+    ## chr11:102999847-102999921(-) -2.542852
+    ## chr15:89185464-89185537(-)   -1.875746
+    ## chr15:103350454-103350525(-) -2.222638
+
 ``` r
 ggplot() +
   geom_boxplot(data = Mir_EVs, aes(x='EV', y=Gcontent)) +
@@ -673,6 +688,8 @@ ggplot() +
   scale_x_discrete(limits = c('EV', 'Cells'))
 ```
 
+![](FLEXIs_files/figure-gfm/unnamed-chunk-17-1.png)<!-- -->
+
 ``` r
 ggplot() +
   geom_boxplot(data = Mir_EVs, aes(x='EV', y=GCcontent)) +
@@ -681,6 +698,8 @@ ggplot() +
   theme_bw() +
   scale_x_discrete(limits = c('EV', 'Cells'))
 ```
+
+![](FLEXIs_files/figure-gfm/unnamed-chunk-18-1.png)<!-- -->
 
 ``` r
 custom_labels <- c('EV', 'EV_G4', 'Cells', 'Cells_G4')
@@ -694,6 +713,8 @@ ggplot() +
   scale_x_discrete(limits = custom_labels)
 ```
 
+![](FLEXIs_files/figure-gfm/unnamed-chunk-19-1.png)<!-- -->
+
 ``` r
 custom_labels <- c('EV', 'Cells')
 ggplot() +
@@ -706,6 +727,8 @@ ggplot() +
   scale_x_discrete(limits = custom_labels)
 ```
 
+![](FLEXIs_files/figure-gfm/unnamed-chunk-20-1.png)<!-- -->
+
 ``` r
 custom_labels <- c('EV', 'Cells')
 ggplot() +
@@ -717,3 +740,5 @@ ggplot() +
   theme_bw() +
   scale_x_discrete(limits = custom_labels)
 ```
+
+![](FLEXIs_files/figure-gfm/unnamed-chunk-21-1.png)<!-- -->
