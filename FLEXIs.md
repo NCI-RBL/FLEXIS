@@ -1,7 +1,7 @@
 RNAs in Extracellular Vesicles
 ================
 Wilfried Guiblet
-2024-12-09
+2025-01-28
 
 # I. FLEXIs
 
@@ -596,3 +596,124 @@ ggplot() +
 ```
 
 ![](FLEXIs_files/figure-gfm/unnamed-chunk-12-1.png)<!-- -->
+
+# IV. Tailer
+
+``` bash
+Tailer -a gencode.vM23.annotation.gtf rawfiles/dedNA_WC1.bam
+```
+
+# V.Mir
+
+``` bash
+grep -w Mir1981 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 > Mir.EV.bed
+grep -w Mir1982 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.EV.bed
+grep -w Mir6418 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.EV.bed
+grep -w Mir6931 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.EV.bed
+grep -w Mir6958 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.EV.bed
+grep -w Mir6963 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.EV.bed
+grep -w Mir6968 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.EV.bed
+grep -w Mir6977 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.EV.bed
+grep -w Mir6979 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.EV.bed
+grep -w Mir6981 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.EV.bed
+grep -w Mir6998 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.EV.bed
+grep -w Mir7012 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.EV.bed
+grep -w Mir702 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.EV.bed
+grep -w Mir7054 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.EV.bed
+grep -w Mir7060 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.EV.bed
+grep -w Mir7067 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.EV.bed
+grep -w Mir7068 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.EV.bed
+grep -w Mir7070 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.EV.bed
+grep -w Mir877 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.EV.bed
+
+
+grep -w Mir1231 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 > Mir.WholeCells.bed
+grep -w Mir1933 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.WholeCells.bed
+grep -w Mir3064 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.WholeCells.bed
+grep -w Mir3103 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.WholeCells.bed
+grep -w Mir5107 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.WholeCells.bed
+grep -w Mir6537 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.WholeCells.bed
+grep -w Mir6983 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.WholeCells.bed
+grep -w Mir6990 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.WholeCells.bed
+grep -w Mir6994 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.WholeCells.bed
+grep -w Mir704 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.WholeCells.bed
+grep -w Mir7091 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 >> Mir.WholeCells.bed
+```
+
+``` bash
+
+# Get sequence
+bedtools getfasta -s -fi references/mm10.fa -bed Mir.EV.bed > inputs/Mir.EVs.fa
+bedtools getfasta -s -fi references/mm10.fa -bed Mir.WholeCells.bed > inputs/Mir.WholeCells.fa
+
+
+# Scrambled fasta sequence. This step could be removed: it is now done automatically for ZScore computations
+python scripts/Fasta_Scrambler.py inputs/Mir.EVs.fa inputs/Mir.EVs.scrambled.fa
+python scripts/Fasta_Scrambler.py inputs/Mir.WholeCells.fa inputs/Mir.WholeCells.scrambled.fa
+
+
+# Run Global GCcontent and MFE
+python scripts/RNAfoldMeasures.py --FastaFile inputs/Mir.EVs.fa --FastaFileScrambled inputs/Mir.EVs.scrambled.fa --OutFile results/Mir.EVs.folding.csv
+python scripts/RNAfoldMeasures.py --FastaFile inputs/Mir.WholeCells.fa --FastaFileScrambled inputs/Mir.WholeCells.scrambled.fa --OutFile results/Mir.WholeCells.folding.csv
+```
+
+``` r
+Mir_EVs <- read.csv('output_files/Mir.EVs.folding.csv', row.names=1)
+Mir_WholeCells <- read.csv('output_files/Mir.WholeCells.folding.csv', row.names=1)
+
+head(Mir_EVs)
+```
+
+``` r
+ggplot() +
+  geom_boxplot(data = Mir_EVs, aes(x='EV', y=Gcontent)) +
+  geom_boxplot(data = Mir_WholeCells, aes(x='Cells', y=Gcontent)) +
+  labs(title='G content', x='') +
+  theme_bw() +
+  scale_x_discrete(limits = c('EV', 'Cells'))
+```
+
+``` r
+ggplot() +
+  geom_boxplot(data = Mir_EVs, aes(x='EV', y=GCcontent)) +
+  geom_boxplot(data = Mir_WholeCells, aes(x='Cells', y=GCcontent)) +
+  labs(title='GC content', x='') +
+  theme_bw() +
+  scale_x_discrete(limits = c('EV', 'Cells'))
+```
+
+``` r
+custom_labels <- c('EV', 'EV_G4', 'Cells', 'Cells_G4')
+ggplot() +
+  geom_boxplot(data = Mir_EVs, aes(x=1, y=MFE)) +
+  geom_boxplot(data = Mir_EVs, aes(x=2, y=MFE_G4)) +
+  geom_boxplot(data = Mir_WholeCells, aes(x=3, y=MFE)) +
+  geom_boxplot(data = Mir_WholeCells, aes(x=4, y=MFE_G4)) +
+  labs(title='MFE', x='') +
+  theme_bw() +
+  scale_x_discrete(limits = custom_labels)
+```
+
+``` r
+custom_labels <- c('EV', 'Cells')
+ggplot() +
+  geom_boxplot(data = Mir_EVs, aes(x=1, y=Zscore)) +
+  geom_boxplot(data = Mir_WholeCells, aes(x=2, y=Zscore)) +
+  geom_hline(aes(yintercept=1.96), col='black', linetype = 'dashed',)+
+  geom_hline(aes(yintercept=-1.96), col='black', linetype = 'dashed',)+
+  labs(title='Zscore', x='') +
+  theme_bw() +
+  scale_x_discrete(limits = custom_labels)
+```
+
+``` r
+custom_labels <- c('EV', 'Cells')
+ggplot() +
+  geom_boxplot(data = Mir_EVs, aes(x=1, y=Zscore_G4)) +
+  geom_boxplot(data = Mir_WholeCells, aes(x=2, y=Zscore)) +
+  geom_hline(aes(yintercept=1.96), col='black', linetype = 'dashed',)+
+  geom_hline(aes(yintercept=-1.96), col='black', linetype = 'dashed',)+
+  labs(title='Zscore G4', x='') +
+  theme_bw() +
+  scale_x_discrete(limits = custom_labels)
+```
