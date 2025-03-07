@@ -1,7 +1,7 @@
 RNAs in Extracellular Vesicles
 ================
 Wilfried Guiblet
-2025-01-28
+2025-03-07
 
 # I. FLEXIs
 
@@ -597,13 +597,70 @@ ggplot() +
 
 ![](FLEXIs_files/figure-gfm/unnamed-chunk-12-1.png)<!-- -->
 
-# IV. Tailer
+# IV. Tailer analysis
 
 ``` bash
+module load python
+#pip install jla-tailer
 Tailer -a gencode.vM23.annotation.gtf rawfiles/dedNA_WC1.bam
+Tailer -a gencode.vM23.annotation.gtf rawfiles/dedNA_WC2.bam
+Tailer -a gencode.vM23.annotation.gtf rawfiles/dedNA_WC3.bam
+Tailer -a gencode.vM23.annotation.gtf rawfiles/dedNA_WC4.bam
+Tailer -a gencode.vM23.annotation.gtf rawfiles/dedNA_WC5.bam
+Tailer -a gencode.vM23.annotation.gtf rawfiles/dedNA_EV1.bam
+Tailer -a gencode.vM23.annotation.gtf rawfiles/dedNA_EV2.bam
+Tailer -a gencode.vM23.annotation.gtf rawfiles/dedNA_EV3.bam
+Tailer -a gencode.vM23.annotation.gtf rawfiles/dedNA_EV4.bam
+Tailer -a gencode.vM23.annotation.gtf rawfiles/dedNA_EV5.bam
+
+mv rawfiles/dedNA_*_tail.csv Tailer/gencode_genes/
+
+### IMPORTANT : MODIFY LINE 171 TO RUN ON NON-GENES:
+
+vim /home/guibletwm/.local/lib/python3.10/site-packages/Tailer/TailerFunctions.py
+
+### 
+
+# Extract entries of interest
+awk 'NR==FNR {regions[$1,$2,$3,$6]; next} ($1,$4-1,$5,$7) in regions' inputs/BEDfinal/45S.bed references/rmsk.mm10.gtf > references/45S.gtf
+
+awk 'NR==FNR {regions[$1,$2,$3,$6]; next} ($1,$4-1,$5,$7) in regions' inputs/BEDfinal/tRNA.bed references/rmsk.mm10.gtf > references/tRNA.gtf
+
+
+
+Tailer -a references/45S.gtf rawfiles/dedNA_WC1.bam
+Tailer -a references/45S.gtf rawfiles/dedNA_WC2.bam
+Tailer -a references/45S.gtf rawfiles/dedNA_WC3.bam
+Tailer -a references/45S.gtf rawfiles/dedNA_WC4.bam
+Tailer -a references/45S.gtf rawfiles/dedNA_WC5.bam
+Tailer -a references/45S.gtf rawfiles/dedNA_EV1.bam
+Tailer -a references/45S.gtf rawfiles/dedNA_EV2.bam
+Tailer -a references/45S.gtf rawfiles/dedNA_EV3.bam
+Tailer -a references/45S.gtf rawfiles/dedNA_EV4.bam
+Tailer -a references/45S.gtf rawfiles/dedNA_EV5.bam
+
+mv rawfiles/dedNA_*_tail.csv Tailer/rmsk.45S/
+
+
+
+Tailer -a references/tRNA.gtf rawfiles/dedNA_WC1.bam
+Tailer -a references/tRNA.gtf rawfiles/dedNA_WC2.bam
+Tailer -a references/tRNA.gtf rawfiles/dedNA_WC3.bam
+Tailer -a references/tRNA.gtf rawfiles/dedNA_WC4.bam
+Tailer -a references/tRNA.gtf rawfiles/dedNA_WC5.bam
+Tailer -a references/tRNA.gtf rawfiles/dedNA_EV1.bam
+Tailer -a references/tRNA.gtf rawfiles/dedNA_EV2.bam
+Tailer -a references/tRNA.gtf rawfiles/dedNA_EV3.bam
+Tailer -a references/tRNA.gtf rawfiles/dedNA_EV4.bam
+Tailer -a references/tRNA.gtf rawfiles/dedNA_EV5.bam
+
+
+mv rawfiles/dedNA_*_tail.csv Tailer/rmsk.tRNA/
 ```
 
 # V.Mir
+
+## Part I
 
 ``` bash
 grep -w Mir1981 references/gencode.vM23.annotation.bed | awk '{if ($8=="transcript") print $0}' | cut -f 1-6 > Mir.EV.bed
@@ -742,3 +799,159 @@ ggplot() +
 ```
 
 ![](FLEXIs_files/figure-gfm/unnamed-chunk-21-1.png)<!-- -->
+
+## Part II
+
+``` bash
+
+
+# REMOVED Mirt1 AND Mir100hg > too long
+
+
+while read entry; do 
+    grep -w "$entry" references/gencode.vM23.annotation.bed | awk '$8=="transcript"' | cut -f 1-6 | awk -v OFS='\t' -v e="$entry" '{print $0, e}'; 
+done < inputs/Mir.Up_in_EVs.txt > inputs/Mir.Up_in_EVs.bed
+
+
+while read entry; do 
+    grep -w "$entry" references/gencode.vM23.annotation.bed | awk '$8=="transcript"' | cut -f 1-6 | awk -v OFS='\t' -v e="$entry" '{print $0, e}'; 
+done < inputs/Mir.Up_in_EVs.No_mirtrons.txt > inputs/Mir.Up_in_EVs.No_mirtrons.bed
+
+
+while read entry; do 
+    grep -w "$entry" references/gencode.vM23.annotation.bed | awk '$8=="transcript"' | cut -f 1-6 | awk -v OFS='\t' -v e="$entry" '{print $0, e}'; 
+done < inputs/Mir.Up_in_cells.Top100.txt > inputs/Mir.Up_in_cells.Top100.bed
+
+
+# Also remove Mir17hg, Mir124-2hg, Mir142hg because length
+
+while read entry; do 
+    grep -w "$entry" references/gencode.vM23.annotation.bed | awk '$8=="transcript"' | cut -f 1-6 | awk -v OFS='\t' -v e="$entry" '{print $0, e}'; 
+done < inputs/Mir.Up_in_cells.All.txt > inputs/Mir.Up_in_cells.All.bed
+```
+
+``` bash
+
+# Get sequence
+bedtools getfasta -s -fi references/mm10.fa -bed inputs/Mir.Up_in_EVs.bed  | awk 'BEGIN{FS=" "}{if(!/>/){print toupper($0)}else{print $1}}' > inputs/Mir.Up_in_EVs.fa
+bedtools getfasta -s -fi references/mm10.fa -bed inputs/Mir.Up_in_EVs.No_mirtrons.bed  | awk 'BEGIN{FS=" "}{if(!/>/){print toupper($0)}else{print $1}}' > inputs/Mir.Up_in_EVs.No_mirtrons.fa
+bedtools getfasta -s -fi references/mm10.fa -bed inputs/Mir.Up_in_cells.Top100.bed  | awk 'BEGIN{FS=" "}{if(!/>/){print toupper($0)}else{print $1}}' > inputs/Mir.Up_in_cells.Top100.fa
+bedtools getfasta -s -fi references/mm10.fa -bed inputs/Mir.Up_in_cells.All.bed  | awk 'BEGIN{FS=" "}{if(!/>/){print toupper($0)}else{print $1}}' > inputs/Mir.Up_in_cells.All.fa
+
+
+# Run Global GCcontent and MFE
+python scripts/RNAfoldMeasures.py --FastaFile inputs/Mir.Up_in_EVs.fa  --OutFile results/Mir.Up_in_EVs.folding.csv
+python scripts/RNAfoldMeasures.py --FastaFile inputs/Mir.Up_in_EVs.No_mirtrons.fa  --OutFile results/Mir.Up_in_EVs.No_mirtrons.folding.csv
+python scripts/RNAfoldMeasures.py --FastaFile inputs/Mir.Up_in_cells.Top100.fa  --OutFile results/Mir.Up_in_cells.Top100.folding.csv
+python scripts/RNAfoldMeasures.py --FastaFile inputs/Mir.Up_in_cells.All.fa  --OutFile results/Mir.Up_in_cells.All.folding.csv
+```
+
+``` r
+Mir.Up_in_EVs <- read.csv('output_files/Mir.Up_in_EVs.folding.csv', row.names=1)
+Mir.Up_in_EVs.No_mirtrons <- read.csv('output_files/Mir.Up_in_EVs.No_mirtrons.folding.csv', row.names=1)
+Mir.Up_in_cells.Top100 <- read.csv('output_files/Mir.Up_in_cells.Top100.folding.csv', row.names=1)
+Mir.Up_in_cells.All <- read.csv('output_files/Mir.Up_in_cells.All.folding.csv', row.names=1)
+
+
+head(Mir.Up_in_EVs)
+```
+
+    ##                              Gcontent GCcontent   MFE MFE_G4    Zscore
+    ## chr11:78073004-78073070(+)  0.2424242 0.3787879 -28.6  -28.6 -6.653518
+    ## chr11:79726399-79726511(+)  0.2589286 0.4553571 -39.7  -39.7 -4.515450
+    ## chr1:153899925-153900036(+) 0.2432432 0.6126126 -38.3  -38.3 -2.803481
+    ## chr8:23142572-23142662(-)   0.3111111 0.6555556 -63.8  -63.8 -9.624782
+    ## chr15:84951525-84951623(-)  0.2959184 0.6122449 -51.6  -51.6 -4.774950
+    ## chr19:6264642-6264728(+)    0.3255814 0.6046512 -47.3  -47.3 -5.646973
+    ##                             Zscore_G4
+    ## chr11:78073004-78073070(+)  -7.388169
+    ## chr11:79726399-79726511(+)  -4.180001
+    ## chr1:153899925-153900036(+) -2.675875
+    ## chr8:23142572-23142662(-)   -8.886640
+    ## chr15:84951525-84951623(-)  -5.367994
+    ## chr19:6264642-6264728(+)    -4.217688
+
+``` r
+ggplot() +
+  geom_boxplot(data = Mir.Up_in_EVs, aes(x='EV', y=Gcontent)) +
+  geom_boxplot(data = Mir.Up_in_EVs.No_mirtrons, aes(x='EV no mirtrons', y=Gcontent)) +
+  geom_boxplot(data = Mir.Up_in_cells.Top100, aes(x='Cells Top100', y=Gcontent)) +
+  geom_boxplot(data = Mir.Up_in_cells.All, aes(x='Cells All', y=Gcontent)) +
+  labs(title='G content', x='') +
+  theme_bw() +
+  scale_x_discrete(limits = c('EV', 'EV no mirtrons', 'Cells Top100', 'Cells All'))
+```
+
+![](FLEXIs_files/figure-gfm/unnamed-chunk-25-1.png)<!-- -->
+
+``` r
+ggplot() +
+  geom_boxplot(data = Mir.Up_in_EVs, aes(x='EV', y=GCcontent)) +
+  geom_boxplot(data = Mir.Up_in_EVs.No_mirtrons, aes(x='EV no mirtrons', y=GCcontent)) +
+  geom_boxplot(data = Mir.Up_in_cells.Top100, aes(x='Cells Top100', y=GCcontent)) +
+  geom_boxplot(data = Mir.Up_in_cells.All, aes(x='Cells All', y=GCcontent)) +
+  labs(title='GC content', x='') +
+  theme_bw() +
+  scale_x_discrete(limits = c('EV', 'EV no mirtrons', 'Cells Top100', 'Cells All'))
+```
+
+![](FLEXIs_files/figure-gfm/unnamed-chunk-26-1.png)<!-- -->
+
+``` r
+custom_labels <- c('EV', 'EV no mirtrons', 'Cells Top100', 'Cells All')
+ggplot() +
+  geom_boxplot(data = Mir.Up_in_EVs, aes(x=1, y=MFE)) +
+  geom_boxplot(data = Mir.Up_in_EVs.No_mirtrons, aes(x=2, y=MFE)) +
+  geom_boxplot(data = Mir.Up_in_cells.Top100, aes(x=3, y=MFE)) +
+  geom_boxplot(data = Mir.Up_in_cells.All, aes(x=4, y=MFE)) +
+  labs(title='MFE', x='') +
+  theme_bw() +
+  scale_x_discrete(limits = custom_labels)
+```
+
+![](FLEXIs_files/figure-gfm/unnamed-chunk-27-1.png)<!-- -->
+
+``` r
+ggplot() +
+  geom_boxplot(data = Mir.Up_in_EVs, aes(x=1, y=MFE)) +
+  geom_boxplot(data = Mir.Up_in_EVs.No_mirtrons, aes(x=2, y=MFE)) +
+  geom_boxplot(data = Mir.Up_in_cells.Top100, aes(x=3, y=MFE), outliers = FALSE) +
+  geom_boxplot(data = Mir.Up_in_cells.All, aes(x=4, y=MFE)) +
+  labs(title='MFE', x='') +
+  theme_bw() +
+  scale_x_discrete(limits = custom_labels)
+```
+
+![](FLEXIs_files/figure-gfm/unnamed-chunk-27-2.png)<!-- -->
+
+``` r
+custom_labels <- c('EV', 'EV no mirtrons', 'Cells Top100', 'Cells All')
+ggplot() +
+  geom_boxplot(data = Mir.Up_in_EVs, aes(x=1, y=Zscore)) +
+  geom_boxplot(data = Mir.Up_in_EVs.No_mirtrons, aes(x=2, y=Zscore)) +
+  geom_boxplot(data = Mir.Up_in_cells.Top100, aes(x=3, y=Zscore)) +
+  geom_boxplot(data = Mir.Up_in_cells.All, aes(x=4, y=Zscore)) +
+  geom_hline(aes(yintercept=1.96), col='black', linetype = 'dashed',)+
+  geom_hline(aes(yintercept=-1.96), col='black', linetype = 'dashed',)+
+  labs(title='Zscore', x='') +
+  theme_bw() +
+  scale_x_discrete(limits = custom_labels)
+```
+
+![](FLEXIs_files/figure-gfm/unnamed-chunk-28-1.png)<!-- -->
+
+``` r
+custom_labels <- c('EV', 'EV no mirtrons', 'Cells Top100', 'Cells All')
+ggplot() +
+  geom_boxplot(data = Mir.Up_in_EVs, aes(x=1, y=Zscore_G4)) +
+  geom_boxplot(data = Mir.Up_in_EVs.No_mirtrons, aes(x=2, y=Zscore)) +
+  geom_boxplot(data = Mir.Up_in_cells.Top100, aes(x=3, y=Zscore)) +
+  geom_boxplot(data = Mir.Up_in_cells.All, aes(x=4, y=Zscore)) +
+  geom_hline(aes(yintercept=1.96), col='black', linetype = 'dashed',)+
+  geom_hline(aes(yintercept=-1.96), col='black', linetype = 'dashed',)+
+  labs(title='Zscore G4', x='') +
+  theme_bw() +
+  scale_x_discrete(limits = custom_labels)
+```
+
+![](FLEXIs_files/figure-gfm/unnamed-chunk-29-1.png)<!-- -->
