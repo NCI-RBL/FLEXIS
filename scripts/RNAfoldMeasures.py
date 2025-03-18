@@ -109,7 +109,7 @@ def main():
 
         parser = argparse.ArgumentParser()
         parser.add_argument('--FastaFile', type=str, required=True)
-        parser.add_argument('--FastaFileScrambled', type=str, required=True)
+        #parser.add_argument('--FastaFileScrambled', type=str, required=True)
         parser.add_argument('--OutFile', type=str, required=True)
 
         args = parser.parse_args()
