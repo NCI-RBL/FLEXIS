@@ -1,7 +1,7 @@
 RNAs in Extracellular Vesicles
 ================
 Wilfried Guiblet
-2025-03-07
+2025-04-11
 
 # I. FLEXIs
 
@@ -406,19 +406,19 @@ head(upregulated)
 ```
 
     ##    X Total_Gcontent Total_GCcontent Total_MFE Total_MFE_G4 Total_ZScore
-    ## 1 26      0.3675509       0.6785852 -16.02353    -17.64490  -0.05698209
-    ## 2 27      0.3694733       0.6770473 -16.08431    -17.72529  -0.09985402
-    ## 3 28      0.3690888       0.6758939 -16.08431    -17.72922  -0.06779531
-    ## 4 29      0.3690888       0.6789696 -16.12745    -17.67804  -0.03541348
-    ## 5 30      0.3687043       0.6774318 -16.17843    -17.73882  -0.12251430
-    ## 6 31      0.3667820       0.6747405 -16.17843    -17.72902  -0.10244789
+    ## 1 26      0.3622573       0.6908107 -16.27910    -17.23373  -0.17352946
+    ## 2 27      0.3626963       0.6920300 -16.27910    -17.25154  -0.17530933
+    ## 3 28      0.3634767       0.6925178 -16.25622    -17.24289  -0.13898513
+    ## 4 29      0.3627939       0.6919325 -16.24254    -17.21147  -0.12510613
+    ## 5 30      0.3633792       0.6920788 -16.20149    -17.18731  -0.08957844
+    ## 6 31      0.3640133       0.6922251 -16.27985    -17.26970  -0.13224817
     ##   Total_ZScore_G4
-    ## 1     -0.12889845
-    ## 2     -0.11250040
-    ## 3     -0.13185703
-    ## 4     -0.06754916
-    ## 5     -0.17412517
-    ## 6     -0.20966681
+    ## 1      -0.1799672
+    ## 2      -0.1701080
+    ## 3      -0.1434926
+    ## 4      -0.1527102
+    ## 5      -0.1325192
+    ## 6      -0.1522364
 
 ``` r
 ggplot() +
@@ -511,13 +511,20 @@ custom_labels <- c('Upregulated', 'Downregulated', 'Random')
 head(Upregulated)
 ```
 
-    ##                           Gcontent GCcontent   MFE MFE_G4     Zscore  Zscore_G4
-    ## chr3:96238850-96239004   0.3896104 0.7077922 -64.0  -64.0  1.7130368  1.7276433
-    ## chr3:96246812-96246977   0.3090909 0.6909091 -63.3  -63.3  0.6157915  0.5366180
-    ## chr8:36159701-36159866   0.1757576 0.4000000 -32.3  -32.3 -1.0373992 -0.9288886
-    ## chr6:124917879-124917953 0.2972973 0.7837838 -29.6  -29.6 -0.6253676 -0.5042568
-    ## chr7:100493344-100493433 0.2921348 0.6853933 -23.0  -23.0  1.8564061  2.0163773
-    ## chr10:86705379-86705477  0.2142857 0.6734694 -28.2  -28.2 -1.9436749 -1.7314157
+    ##                           Gcontent GCcontent    MFE  MFE_G4      Zscore
+    ## chr7:100493313-100493476 0.2760736 0.6503067  -52.7  -52.70  0.69032535
+    ## chr11:94211421-94211538  0.4700855 0.7606838  -60.7  -60.70 -2.02682725
+    ## chr3:96238462-96239032   0.3631579 0.6754386 -274.7 -274.70  0.04861162
+    ## chr13:45389726-45389817  0.5054945 0.7362637  -40.6  -52.10 -0.74755219
+    ## chr1:167284965-167285077 0.4642857 0.7767857  -66.5  -66.50 -1.55664327
+    ## chr3:95658738-95658899   0.2857143 0.6708075  -57.1  -57.78  0.56601310
+    ##                           Zscore_G4
+    ## chr7:100493313-100493476  0.6531920
+    ## chr11:94211421-94211538  -0.3233781
+    ## chr3:96238462-96239032    0.4226899
+    ## chr13:45389726-45389817  -1.2877757
+    ## chr1:167284965-167285077 -0.7155077
+    ## chr3:95658738-95658899    0.1682145
 
 ``` r
 ggplot() +
@@ -622,10 +629,18 @@ vim /home/guibletwm/.local/lib/python3.10/site-packages/Tailer/TailerFunctions.p
 ### 
 
 # Extract entries of interest
-awk 'NR==FNR {regions[$1,$2,$3,$6]; next} ($1,$4-1,$5,$7) in regions' inputs/BEDfinal/45S.bed references/rmsk.mm10.gtf > references/45S.gtf
 
-awk 'NR==FNR {regions[$1,$2,$3,$6]; next} ($1,$4-1,$5,$7) in regions' inputs/BEDfinal/tRNA.bed references/rmsk.mm10.gtf > references/tRNA.gtf
 
+awk 'NR==FNR {regions[$1,$2,$3,$6]; next} ($1,$4-1,$5,$7) in regions' references/45S.bed references/rmsk.mm10.gtf| awk '{gsub(/transcript_id/, "gene_name"); print}'  > references/45S.gtf
+sed 's/4\.5SRNA/45SRNA/g' references/45S.gtf > temp.txt && mv temp.txt  references/45S.gtf
+
+
+awk 'NR==FNR {regions[$1,$2,$3,$6]; next} ($1,$4-1,$5,$7) in regions' inputs/BEDfinal/tRNA.bed references/rmsk.mm10.gtf | awk '{gsub(/transcript_id/, "gene_name"); print}' > references/tRNA.gtf
+sed -i 's/gene_name "\([^"]*\)"/gene_name "\1"/g; s/-/_/g; s/_/_/g' references/tRNA.gtf
+
+
+head references/rmsk.mm10.gtf > references/rmsk.mm10.test.gtf
+Tailer -a references/rmsk.mm10.test.gtf rawfiles/dedNA_WC1.bam
 
 
 Tailer -a references/45S.gtf rawfiles/dedNA_WC1.bam
@@ -640,8 +655,6 @@ Tailer -a references/45S.gtf rawfiles/dedNA_EV4.bam
 Tailer -a references/45S.gtf rawfiles/dedNA_EV5.bam
 
 mv rawfiles/dedNA_*_tail.csv Tailer/rmsk.45S/
-
-
 
 Tailer -a references/tRNA.gtf rawfiles/dedNA_WC1.bam
 Tailer -a references/tRNA.gtf rawfiles/dedNA_WC2.bam
